@@ -1,13 +1,9 @@
 {
-  "mrbeast_latest": [
-    "The video uses strong intro hooks.",
-    "Fast pacing improves viewer retention.",
-    "The editing style keeps viewers engaged."
-  ],
+  "mrbeast_latest": {
+    "master_report": "This video focuses on pacing, audience retention, intro hooks, editing style, transitions, viewer engagement, storytelling, and content flow strategies."
+  },
 
-  "gaming_video": [
-    "The gameplay pacing maintains audience attention.",
-    "Sound effects improve engagement.",
-    "The commentary style helps viewer retention."
-  ]
+  "gaming_video": {
+    "master_report": "The gameplay video uses commentary, pacing, sound effects, editing techniques, and audience interaction to maintain viewer engagement and retention."
+  }
 }
