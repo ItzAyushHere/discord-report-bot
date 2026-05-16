@@ -99,6 +99,12 @@ client.on(Events.InteractionCreate, async interaction => {
   // Only continue if button starts with report_
   if (customId.startsWith('report_')) {
 
+    // IMPORTANT:
+    // Prevent Discord timeout
+    await interaction.deferReply({
+      ephemeral: true
+    });
+
     // Extract video ID
     const videoId =
       customId.replace('report_', '');
@@ -109,9 +115,8 @@ client.on(Events.InteractionCreate, async interaction => {
     // Safety check
     if (!videoData) {
 
-      return interaction.reply({
-        content: 'No report found for this video.',
-        ephemeral: true
+      return interaction.editReply({
+        content: 'No report found for this video.'
       });
 
     }
@@ -142,20 +147,18 @@ ${masterReport}
       const response =
         result.response.text();
 
-      // Send private reply
-      await interaction.reply({
-        content: response,
-        ephemeral: true
+      // Send private AI response
+      await interaction.editReply({
+        content: response
       });
 
     } catch (error) {
 
       console.error(error);
 
-      await interaction.reply({
+      await interaction.editReply({
         content:
-          'AI generation failed. Please try again later.',
-        ephemeral: true
+          'AI generation failed. Please try again later.'
       });
 
     }
