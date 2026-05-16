@@ -25,28 +25,7 @@ client.once('ready', () => {
 // REPORT DATABASE
 // =========================
 
-const reports = {
-
-  mrbeast_latest: [
-    'The video uses strong intro hooks to capture attention quickly.',
-    'Fast pacing helps maintain audience retention throughout the video.',
-    'The editing style keeps viewers engaged consistently.'
-  ],
-
-  sidemen_react: [
-    'The creators use humor effectively to increase engagement.',
-    'Quick cuts and reactions help maintain viewer interest.',
-    'Audience interaction is a major focus in this video.'
-  ],
-
-  gaming_video: [
-    'The gameplay pacing keeps viewers interested.',
-    'The creator uses sound effects effectively.',
-    'The commentary style improves audience retention.'
-  ]
-
-};
-
+const reports = require('./reports.json');
 // =========================
 // CREATE PANEL COMMAND
 // =========================
