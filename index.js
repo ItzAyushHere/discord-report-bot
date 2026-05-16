@@ -219,11 +219,7 @@ client.on(
 
       // AI Prompt
       const prompt = `
-Generate a natural 40-60 word report based on the analysis below.
-
-Focus on different points each time.
-Avoid repetitive wording.
-Make it feel human-written.
+Generate a natural 40-60 word report based on the content provided and make it sould like a human with some grammer mistakes.
 
 REPORT:
 ${masterReport}
