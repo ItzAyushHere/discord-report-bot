@@ -219,8 +219,14 @@ client.on(
 
       // AI Prompt
       const prompt = `
-Generate a natural 40-60 word report based on the content provided and make it sould like a human with some grammer mistakes.
+Write a natural 70-140 word report based on the provided content.
 
+Critical Guidelines:
+
+Avoid Obvious Errors: Do not include obvious spelling mistakes or broken grammar, as these often flag content as AI-generated. Instead, focus on natural variability in sentence structure and length.
+Tone: Use casual, conversational phrasing with slight sentence fragments or contractions (like 'it's' or 'didn't') to mimic human thought processes, but keep the grammar technically correct.
+Length: Strictly 70-140
+Format: Single paragraph only. No headers or bullet points."
 REPORT:
 ${masterReport}
 `;
