@@ -1,5 +1,7 @@
 require('dotenv').config();
 
+const fs = require('fs');
+
 const {
   Client,
   GatewayIntentBits,
@@ -11,19 +13,26 @@ const {
 
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
-const reports = require('./reports.json');
-
 // =========================
-// GEMINI AI SETUP
+// LOAD REPORTS
 // =========================
 
-const genAI = new GoogleGenerativeAI(
-  process.env.GEMINI_API_KEY
-);
+let reports =
+  require('./reports.json');
 
-const model = genAI.getGenerativeModel({
-  model: 'gemini-2.5-flash'
-});
+// =========================
+// GEMINI AI
+// =========================
+
+const genAI =
+  new GoogleGenerativeAI(
+    process.env.GEMINI_API_KEY
+  );
+
+const model =
+  genAI.getGenerativeModel({
+    model: 'gemini-2.5-flash'
+  });
 
 // =========================
 // DISCORD CLIENT
@@ -38,133 +47,218 @@ const client = new Client({
 });
 
 client.once('ready', () => {
-  console.log(`Logged in as ${client.user.tag}`);
+  console.log(
+    `Logged in as ${client.user.tag}`
+  );
 });
 
 // =========================
-// CREATE PANEL COMMAND
+// MESSAGE COMMANDS
 // =========================
 
-client.on('messageCreate', async message => {
+client.on(
+  'messageCreate',
+  async message => {
 
-  if (message.author.bot) return;
+    if (message.author.bot) return;
 
-  // Example:
-  // !createpanel mrbeast_latest
+    // =====================================
+    // ADD VIDEO COMMAND
+    // =====================================
 
-  if (message.content.startsWith('!createpanel')) {
+    if (
+      message.content.startsWith(
+        '!addvideo'
+      )
+    ) {
 
-    const args = message.content.split(' ');
+      const args =
+        message.content.split(' ');
 
-    const videoId = args[1];
+      const videoId = args[1];
 
-    // Check if video exists
-    if (!reports[videoId]) {
+      const masterReport =
+        args.slice(2).join(' ');
+
+      // Validation
+      if (
+        !videoId ||
+        !masterReport
+      ) {
+
+        return message.reply(
+          'Usage: !addvideo video_id report'
+        );
+
+      }
+
+      // Add new report
+      reports[videoId] = {
+        master_report:
+          masterReport
+      };
+
+      // Save JSON file
+      fs.writeFileSync(
+        './reports.json',
+        JSON.stringify(
+          reports,
+          null,
+          2
+        )
+      );
 
       return message.reply(
-        'Video ID not found in reports.json'
+        `Video "${videoId}" added successfully.`
       );
 
     }
 
-    // Create button
-    const button = new ButtonBuilder()
-      .setCustomId(`report_${videoId}`)
-      .setLabel('Generate Report')
-      .setStyle(ButtonStyle.Primary);
+    // =====================================
+    // CREATE PANEL COMMAND
+    // =====================================
 
-    const row = new ActionRowBuilder()
-      .addComponents(button);
+    if (
+      message.content.startsWith(
+        '!createpanel'
+      )
+    ) {
 
-    // Send panel
-    await message.channel.send({
-      content: `Report panel for: ${videoId}`,
-      components: [row]
-    });
+      const args =
+        message.content.split(' ');
+
+      const videoId = args[1];
+
+      // Check if exists
+      if (!reports[videoId]) {
+
+        return message.reply(
+          'Video ID not found in reports.json'
+        );
+
+      }
+
+      // Create button
+      const button =
+        new ButtonBuilder()
+          .setCustomId(
+            `report_${videoId}`
+          )
+          .setLabel(
+            'Generate Report'
+          )
+          .setStyle(
+            ButtonStyle.Primary
+          );
+
+      const row =
+        new ActionRowBuilder()
+          .addComponents(button);
+
+      // Send panel
+      await message.channel.send({
+        content:
+          `Report panel for: ${videoId}`,
+        components: [row]
+      });
+
+    }
 
   }
-
-});
+);
 
 // =========================
 // BUTTON SYSTEM
 // =========================
 
-client.on(Events.InteractionCreate, async interaction => {
+client.on(
+  Events.InteractionCreate,
+  async interaction => {
 
-  if (!interaction.isButton()) return;
+    if (!interaction.isButton())
+      return;
 
-  const customId = interaction.customId;
+    const customId =
+      interaction.customId;
 
-  // Only continue if button starts with report_
-  if (customId.startsWith('report_')) {
+    // Only report buttons
+    if (
+      customId.startsWith(
+        'report_'
+      )
+    ) {
 
-    // IMPORTANT:
-    // Prevent Discord timeout
-    await interaction.deferReply({
-      ephemeral: true
-    });
-
-    // Extract video ID
-    const videoId =
-      customId.replace('report_', '');
-
-    // Get report object
-    const videoData = reports[videoId];
-
-    // Safety check
-    if (!videoData) {
-
-      return interaction.editReply({
-        content: 'No report found for this video.'
+      // Prevent timeout
+      await interaction.deferReply({
+        ephemeral: true
       });
 
-    }
+      // Extract ID
+      const videoId =
+        customId.replace(
+          'report_',
+          ''
+        );
 
-    // Get master report
-    const masterReport =
-      videoData.master_report;
+      // Get report
+      const videoData =
+        reports[videoId];
 
-    // AI Prompt
-    const prompt = `
-Using the report below, generate a unique 40-60 word analysis.
+      // Safety check
+      if (!videoData) {
 
-Choose different points each time.
-Rephrase naturally.
+        return interaction.editReply({
+          content:
+            'No report found.'
+        });
+
+      }
+
+      const masterReport =
+        videoData.master_report;
+
+      // AI Prompt
+      const prompt = `
+Generate a natural 40-60 word report based on the analysis below.
+
+Focus on different points each time.
 Avoid repetitive wording.
-Keep it concise and human-like.
+Make it feel human-written.
 
 REPORT:
 ${masterReport}
 `;
 
-    try {
+      try {
 
-      // Generate AI response
-      const result =
-        await model.generateContent(prompt);
+        // Generate AI response
+        const result =
+          await model.generateContent(
+            prompt
+          );
 
-      const response =
-        result.response.text();
+        const response =
+          result.response.text();
 
-      // Send private AI response
-      await interaction.editReply({
-        content: response
-      });
+        // Send reply
+        await interaction.editReply({
+          content: response
+        });
 
-    } catch (error) {
+      } catch (error) {
 
-      console.error(error);
+        console.error(error);
 
-      await interaction.editReply({
-        content:
-          'AI generation failed. Please try again later.'
-      });
+        await interaction.editReply({
+          content:
+            'AI generation failed.'
+        });
+
+      }
 
     }
 
   }
-
-});
+);
 
 client.login(process.env.TOKEN);
