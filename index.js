@@ -11,7 +11,8 @@ const {
   Events
 } = require('discord.js');
 
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { GoogleGenerativeAI } =
+  require('@google/generative-ai');
 
 // =========================
 // LOAD REPORTS
@@ -47,9 +48,11 @@ const client = new Client({
 });
 
 client.once('ready', () => {
+
   console.log(
     `Logged in as ${client.user.tag}`
   );
+
 });
 
 // =========================
@@ -60,7 +63,8 @@ client.on(
   'messageCreate',
   async message => {
 
-    if (message.author.bot) return;
+    if (message.author.bot)
+      return;
 
     // =====================================
     // ADD VIDEO COMMAND
@@ -75,42 +79,70 @@ client.on(
       const args =
         message.content.split(' ');
 
-      const videoId = args[1];
+      const videoId =
+        args[1];
 
-      const masterReport =
-        args.slice(2).join(' ');
-
-      // Validation
-      if (
-        !videoId ||
-        !masterReport
-      ) {
+      // Check video ID
+      if (!videoId) {
 
         return message.reply(
-          'Usage: !addvideo video_id report'
+          'Usage: !addvideo video_id + attach txt file'
         );
 
       }
 
-      // Add new report
-      reports[videoId] = {
-        master_report:
-          masterReport
-      };
+      // Get attached file
+      const attachment =
+        message.attachments.first();
 
-      // Save JSON file
-      fs.writeFileSync(
-        './reports.json',
-        JSON.stringify(
-          reports,
-          null,
-          2
-        )
-      );
+      if (!attachment) {
 
-      return message.reply(
-        `Video "${videoId}" added successfully.`
-      );
+        return message.reply(
+          'Please attach a .txt file.'
+        );
+
+      }
+
+      try {
+
+        // Read txt file
+        const response =
+          await fetch(
+            attachment.url
+          );
+
+        const masterReport =
+          await response.text();
+
+        // Save report
+        reports[videoId] = {
+          master_report:
+            masterReport
+        };
+
+        // Save JSON file
+        fs.writeFileSync(
+          './reports.json',
+          JSON.stringify(
+            reports,
+            null,
+            2
+          )
+        );
+
+        return message.reply(
+          `Video "${videoId}" added successfully.`
+        );
+
+      } catch (error) {
+
+        console.error(error);
+
+        return message.reply(
+          'Failed to read txt file.'
+        );
+
+      }
 
     }
 
@@ -127,7 +159,8 @@ client.on(
       const args =
         message.content.split(' ');
 
-      const videoId = args[1];
+      const videoId =
+        args[1];
 
       // Check if exists
       if (!reports[videoId]) {
@@ -193,7 +226,7 @@ client.on(
         ephemeral: true
       });
 
-      // Extract ID
+      // Extract video ID
       const videoId =
         customId.replace(
           'report_',
@@ -217,16 +250,17 @@ client.on(
       const masterReport =
         videoData.master_report;
 
-      // AI Prompt
+      // =========================
+      // AI PROMPT
+      // =========================
+
       const prompt = `
 Write a natural 70-140 word report based on the provided content.
 
-Critical Guidelines:
+Focus on different points each time.
+Avoid repetitive wording.
+Make it sound human-written and natural.
 
-Avoid Obvious Errors: Do not include obvious spelling mistakes or broken grammar, as these often flag content as AI-generated. Instead, focus on natural variability in sentence structure and length.
-Tone: Use casual, conversational phrasing with slight sentence fragments or contractions (like 'it's' or 'didn't') to mimic human thought processes, but keep the grammar technically correct.
-Length: Strictly 70-140
-Format: Single paragraph only. No headers or bullet points."
 REPORT:
 ${masterReport}
 `;
@@ -242,7 +276,7 @@ ${masterReport}
         const response =
           result.response.text();
 
-        // Send reply
+        // Send private reply
         await interaction.editReply({
           content: response
         });
