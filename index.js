@@ -11,8 +11,9 @@ const {
   Events
 } = require('discord.js');
 
-const { GoogleGenerativeAI } =
-  require('@google/generative-ai');
+const {
+  GoogleGenerativeAI
+} = require('@google/generative-ai');
 
 // =========================
 // LOAD REPORTS
@@ -91,7 +92,7 @@ client.on(
 
       }
 
-      // Get attached file
+      // Get attached txt file
       const attachment =
         message.attachments.first();
 
@@ -111,16 +112,26 @@ client.on(
             attachment.url
           );
 
-        const masterReport =
+        const text =
           await response.text();
 
-        // Save report
+        // Split lines into points
+        const points =
+          text
+            .split('\n')
+            .map(
+              line => line.trim()
+            )
+            .filter(
+              line => line.length > 0
+            );
+
+        // Save
         reports[videoId] = {
-          master_report:
-            masterReport
+          points: points
         };
 
-        // Save JSON file
+        // Save JSON
         fs.writeFileSync(
           './reports.json',
           JSON.stringify(
@@ -131,7 +142,7 @@ client.on(
         );
 
         return message.reply(
-          `Video "${videoId}" added successfully.`
+          `Video "${videoId}" added successfully with ${points.length} points.`
         );
 
       } catch (error) {
@@ -166,7 +177,7 @@ client.on(
       if (!reports[videoId]) {
 
         return message.reply(
-          'Video ID not found in reports.json'
+          'Video ID not found.'
         );
 
       }
@@ -233,7 +244,7 @@ client.on(
           ''
         );
 
-      // Get report
+      // Get video data
       const videoData =
         reports[videoId];
 
@@ -247,47 +258,96 @@ client.on(
 
       }
 
-      const masterReport =
-        videoData.master_report;
+      const points =
+        videoData.points;
+
+      // Shuffle points
+      const shuffled =
+        [...points].sort(
+          () => 0.5 - Math.random()
+        );
+
+      // Pick 7 points
+      const selectedPoints =
+        shuffled.slice(0, 7);
+
+      // Combine points
+      const combinedPoints =
+        selectedPoints.join('\n');
 
       // =========================
       // AI PROMPT
       // =========================
 
       const prompt = `
-Write a natural 70-140 word report based on the provided content.
+Create ONE natural human-written report using these points.
 
-Focus on different points each time.
-Avoid repetitive wording.
-Make it sound human-written and natural.
+Rules:
+- 70-140 words
+- Single paragraph only
+- No bullet points
+- No headings
+- Natural tone
+- Smooth sentence flow
+- Use varied wording
+- Make every response unique
 
-REPORT:
-${masterReport}
+POINTS:
+${combinedPoints}
 `;
 
       try {
 
-        // Generate AI response
-        const result =
-          await model.generateContent(
-            prompt
+        let result;
+
+        try {
+
+          result =
+            await model.generateContent(
+              prompt
+            );
+
+        } catch (error) {
+
+          console.log(
+            'Retrying Gemini request...'
           );
+
+          // Wait 2 seconds
+          await new Promise(
+            resolve =>
+              setTimeout(
+                resolve,
+                2000
+              )
+          );
+
+          // Retry once
+          result =
+            await model.generateContent(
+              prompt
+            );
+
+        }
 
         const response =
           result.response.text();
 
-        // Send private reply
+        // Send reply
         await interaction.editReply({
           content: response
         });
 
       } catch (error) {
 
-        console.error(error);
+        console.error(
+          'FULL GEMINI ERROR:',
+          error
+        );
 
         await interaction.editReply({
           content:
-            'AI generation failed.'
+            'Gemini API is temporarily busy. Please try again.'
         });
 
       }
